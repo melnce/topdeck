@@ -12,6 +12,14 @@ fn value(g: &Game, i: Id) -> f32 {
         v + 0.7 * (d.trigs.len() + d.statics.len() + d.acts.len() + d.dmg_mod.is_some() as usize) as f32
     } else if c.is(LAND) { 0.6 } else if c.is(PLANESWALKER) { 0.7 * o.loyalty as f32 } else { 2.5 }
 }
+/// How good it is to make this creature bigger now: it can attack, tramples, or doubles its counters.
+fn grow(g: &Game, i: Id) -> f32 {
+    let c = g.ch(i);
+    if !c.is(CREATURE) { return 0.0 }
+    (if g.active == g.o(i).ctrl && g.can_attack(i) { 4.0 } else { 0.0 }) + (if c.has(TRAMPLE) { 2.0 } else { 0.0 }) + if g.d(i).enters_counters > 0 { 4.0 } else { 0.0 }
+}
+/// Does this card get better with each land that enters?
+fn landfall(g: &Game, i: Id) -> bool { let d = g.d(i); d.top_birds || d.landfall }
 /// Chance-like score from 0 to 1 for player p.
 pub fn eval(g: &Game, p: P) -> f32 {
     if let Some(w) = g.winner { return if w == p { 1.0 } else if w == 2 { 0.5 } else { 0.0 } }
@@ -105,6 +113,11 @@ fn cast_score(g: &Game, p: P, o: &Opt) -> f32 {
             return if v(foe) - v(p) > 5.0 || (hit >= g.p(p).life - 5 && hit > 0) { 85.0 } else { 0.0 };
         }
         Ai::Never => return -50.0,
+        Ai::Protect => {
+            let hit = reply && g.stack.last().is_some_and(|s| s.ctx.tg.iter().any(|t| g.same(t.1).is_some_and(|i| g.on_bf(i) && g.o(i).ctrl == p && g.ch(i).is(CREATURE))));
+            let fight = g.step == Step::Blockers && g.creatures(p).any(|i| g.o(i).attacking.is_some() || g.o(i).blocking != NONE);
+            return if hit { 70.0 } else if fight { 22.0 } else { -60.0 };
+        }
         Ai::None => {}
     }
     if f.is(CREATURE) { if fast && mine { return 15.0 } return 60.0 + f.cost.mv() as f32 }
@@ -112,6 +125,14 @@ fn cast_score(g: &Game, p: P, o: &Opt) -> f32 {
     if f.is(PERMANENT) { return if f.trigs.iter().any(|t| matches!(t.eff, Eff::ExileUntilLeaves(_))) { if g.bf.iter().any(|i| g.o(*i).ctrl == foe && !g.ch(*i).is(LAND) && value(g, *i) > 2.4) { 62.0 } else { 6.0 } } else { 50.0 } }
     if f.name == "Flashback" { return if g.p(p).gy.iter().any(|c| matches!(g.d(*c).ai, Ai::Burn(_) | Ai::Face(_))) && lands(g, p) >= 2 { 30.0 } else { -5.0 } }
     40.0
+}
+
+/// The purpose of the spell a question is about.
+fn src_ai(g: &Game, d: &Decision) -> Ai {
+    match g.frames.last() {
+        Some(Frame::Cast(c)) if c.act.is_none() => db().cards[g.face(c.id, c.via) as usize].ai,
+        _ => if d.src != NONE { g.d(d.src).ai } else { Ai::None },
+    }
 }
 
 pub fn quick(g: &mut Game) -> usize {
@@ -139,8 +160,10 @@ fn quick_d(g: &mut Game, d: &Decision) -> usize {
         }
         DK::Priority => {
             let mine = g.active == p;
+            let grows = d.opts.iter().any(|o| o.ty == OT::Cast && landfall(g, o.card));
             best(g, d, 12.0, |g, o| match o.ty {
-                OT::PlayLand => 110.0,
+                // creatures that grow with lands come first, if they can be cast without this land
+                OT::PlayLand => if mine && grows { 26.0 } else { 110.0 },
                 OT::Cast => cast_score(g, p, o),
                 OT::Activate => { let a = &g.d(o.card).acts[o.n as usize]; if mine { a.ai.0 as f32 } else { a.ai.1 as f32 } }
                 OT::Pass => 24.0,
@@ -148,7 +171,9 @@ fn quick_d(g: &mut Game, d: &Decision) -> usize {
             })
         }
         DK::Target => {
-            let src = if d.src != NONE { g.d(d.src).ai } else { Ai::None };
+            let src = src_ai(g, d);
+            let both = [p, foe].iter().all(|q| d.opts.iter().any(|o| matches!(o.tgt, Some(Tgt::Obj(i, _)) if g.o(i).ctrl == *q)));
+            let hit: Vec<Tgt> = g.stack.last().map_or(vec![], |s| s.ctx.tg.iter().map(|t| t.1).collect());
             let size = match src { Ai::Burn(n) => n + burn_bonus(g, p), _ => 3 };
             let face = can_win_now(g, p) || g.p(foe).life <= size;
             best(g, d, 1.0, |g, o| match (o.ty, o.tgt) {
@@ -162,7 +187,7 @@ fn quick_d(g: &mut Game, d: &Decision) -> usize {
                     }
                     let v = value(g, i);
                     if matches!(src, Ai::Kill | Ai::Burn(_)) && ob.ctrl == p { return -40.0 }
-                    if ob.ctrl == p { v } else if matches!(src, Ai::Burn(_)) {
+                    if ob.ctrl == p { v + grow(g, i) + if src == Ai::None && both { 30.0 } else { 0.0 } + if src == Ai::Protect && hit.contains(&g.tgt(i)) { 50.0 } else { 0.0 } } else if matches!(src, Ai::Burn(_)) {
                         if g.ch(i).is(CREATURE) && (g.ch(i).t - ob.damage) as i32 <= size { v + 0.5 } else if g.ch(i).is(PLANESWALKER) && ob.loyalty as i32 <= size { v + 1.0 } else { -3.0 }
                     } else { v }
                 }
@@ -171,7 +196,7 @@ fn quick_d(g: &mut Game, d: &Decision) -> usize {
         }
         DK::Mode => {
             let ln = lands(g, p);
-            let src = if d.src != NONE { g.d(d.src).ai } else { Ai::None };
+            let src = src_ai(g, d);
             let copies = |g: &Game, n: i32| g.p(foe).hand.iter().chain(&g.p(foe).lib).filter(|i| g.o(**i).base as i32 == n).count() as f32;
             best(g, d, 0.1, |g, o| match d.prompt {
                 "Scry" | "Surveil" => {
@@ -292,6 +317,7 @@ pub fn shuffle_unknown(g: &mut Game, p: P) {
     let mut known: Vec<Id> = vec![];
     if let Some(d) = &g.dec { known.push(d.src); known.extend(d.opts.iter().map(|o| o.card)) }
     if let Some(Frame::Res { ctx, .. }) = g.frames.last() { known.extend(ctx.mem.iter().filter_map(|t| g.same(*t))) }
+    if g.sees_top(p) { known.extend(g.p(p).lib.last()) }
     known.retain(|i| *i != NONE && matches!(g.o(*i).zone, Zone::Library | Zone::Hand));
     let split = |v: Vec<Id>| -> (Vec<Id>, Vec<Id>) { v.into_iter().partition(|i| known.contains(i)) };
     let (hk, hu) = split(std::mem::take(&mut g.pl[f].hand));
@@ -334,6 +360,13 @@ fn candidates(g: &Game) -> Vec<usize> {
             idx = if !fin.is_empty() { fin } else { (0..d.opts.len()).filter(|i| d.opts[*i].ty == OT::Unblock).collect() };
         }
     }
+    // clear mistakes: wasting a protection spell, and giving a creature of the other player a bonus
+    let p = d.player;
+    let own = |o: &Opt| matches!(o.tgt, Some(Tgt::Obj(i, _)) if g.o(i).ctrl == p);
+    let gift = d.kind == DK::Target && src_ai(g, d) == Ai::None && !d.opts.iter().any(|o| matches!(o.tgt, Some(Tgt::Obj(i, _)) if g.o(i).zone != Zone::Battlefield)) && d.opts.iter().any(own);
+    let good: Vec<usize> = idx.iter().copied().filter(|i| { let o = &d.opts[*i];
+        !(gift && o.ty == OT::Target && !own(o)) && !(o.ty == OT::Cast && g.d(o.card).ai == Ai::Protect && cast_score(g, p, o) <= -50.0) }).collect();
+    if !good.is_empty() { idx = good }
     let mut seen = vec![];
     idx.retain(|i| {
         let o = d.opts[*i];

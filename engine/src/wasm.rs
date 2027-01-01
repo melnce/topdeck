@@ -22,11 +22,12 @@ pub fn parse_deck(text: &str) -> Result<Vec<u16>, String> {
     }
     if v.len() < 7 { Err("a deck needs at least 7 cards".into()) } else { Ok(v) }
 }
-pub const DECKS: [(&str, &str, &str, &str); 4] = [
+pub const DECKS: [(&str, &str, &str, &str); 5] = [
     ("mono-red-burn", "Mono-Red Burn", "R", include_str!("../decks/mono-red-burn-bo1.txt")),
     ("mono-white-lifegain", "Mono-White Lifegain", "W", include_str!("../decks/mono-white-lifegain-bo1.txt")),
     ("dimir-jace-control", "Dimir Jace Control", "UB", include_str!("../decks/dimir-jace-control-bo1.txt")),
     ("dimir-control", "Dimir Control", "UB", include_str!("../decks/dimir-control-bo1.txt")),
+    ("mono-green-landfall", "Mono-Green Landfall", "G", include_str!("../decks/mono-green-landfall-bo1.txt")),
 ];
 fn deck_of(v: &Value) -> Result<Vec<u16>, String> {
     let s = v.as_str().ok_or("a deck is an id or a decklist text")?;

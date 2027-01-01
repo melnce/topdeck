@@ -114,7 +114,7 @@ pub struct AddCost { pub label: &'static str, pub cost: Cost }
 pub enum LandChoice { PayLife(i32), BeholdJace }
 /// How the bot should use a spell
 #[derive(Clone, Copy, Default, PartialEq)]
-pub enum Ai { #[default] None, Burn(i32), Face(i32), Kill, Counter, Draw, Sweep, Edict, Never }
+pub enum Ai { #[default] None, Burn(i32), Face(i32), Kill, Counter, Draw, Sweep, Edict, Protect, Never }
 
 pub enum Eff {
     Seq(Vec<Eff>),
@@ -156,7 +156,8 @@ pub enum Eff {
     /// the player sacrifices one permanent of theirs out of those the function returns
     Edict(Who, fn(&Game, P) -> Vec<Id>),
     /// may search for a basic land and put it onto the battlefield
-    FetchBasic(Who),
+    /// 0: untapped, 1: tapped, 2: tapped, then untapped if you control four or more lands
+    FetchBasic(Who, u8),
     /// any effect with choices: gets the answer, and returns false after asking a question
     Ask(fn(&mut Game, &mut Ctx, Option<Opt>) -> bool),
     /// anything without a choice
@@ -273,6 +274,12 @@ pub struct CardDef {
     pub life_from_library: bool,
     /// you may cast cards exiled with this during your turn
     pub cast_exiled: bool,
+    /// enters with this many +1/+1 counters
+    pub enters_counters: i16,
+    /// play lands and cast Birds from the top of your library; lands and Birds entering trigger your abilities twice
+    pub top_birds: bool,
+    /// has a landfall ability (a hint for the bot)
+    pub landfall: bool,
     pub kicker: Option<Mana>,
     pub flashback: Option<Mana>,
     pub plot: Option<Mana>,

@@ -214,7 +214,7 @@ fn list() -> Vec<CardDef> {
             mana: tap_for(C),
             acts: vec![Act {
                 targets: t1("Choose a nonbasic land an opponent controls", Z_BF, |g, t, you, _| matches!(t, Tgt::Obj(i, _) if g.ch(i).is(LAND) && !g.ch(i).is(BASIC) && g.o(i).ctrl != you)),
-                ai: (-50, 2), ..act("Destroy target nonbasic land an opponent controls; each of you may fetch a basic land", Cost { mana: Mana::parse("{2}"), tap: true, sac_self: true, ..Default::default() }, Seq(vec![Destroy(Sel::T(0)), FetchBasic(Who::Opp), FetchBasic(Who::You)]))
+                ai: (-50, 2), ..act("Destroy target nonbasic land an opponent controls; each of you may fetch a basic land", Cost { mana: Mana::parse("{2}"), tap: true, sac_self: true, ..Default::default() }, Seq(vec![Destroy(Sel::T(0)), FetchBasic(Who::Opp, 0), FetchBasic(Who::You, 0)]))
             }],
             ..card("Demolition Field", "", "Land", (0, 0))
         },
@@ -496,7 +496,86 @@ fn list() -> Vec<CardDef> {
             trigs: vec![Trig { iff: Some(|g, _| g.exiled_now), ..trig("Put a +1/+1 counter on this token", |g, e, me| your_step(g, e, me, Step::CombatBegin), Counters(Sel::This, n(1))) }],
             ..card("Nightmare", "", "Creature — Nightmare", (1, 1))
         },
+        // ===== green =====
+        CardDef { mana: tap_for(G), ..card("Forest", "", "Basic Land — Forest", (0, 0)) },
+        CardDef { acts: vec![fetch(1)], ..card("Evolving Wilds", "", "Land", (0, 0)) },
+        CardDef { acts: vec![fetch(1)], ..card("Terramorphic Expanse", "", "Land", (0, 0)) },
+        CardDef { acts: vec![fetch(2)], ..card("Fabled Passage", "", "Land", (0, 0)) },
+        CardDef {
+            acts: vec![fetch(1), Act {
+                ai: (1, -50), targets: t1("Choose a creature with power 2 or less", Z_BF, |g, t, _, _| matches!(t, Tgt::Obj(i, _) if g.ch(i).is(CREATURE) && g.ch(i).p <= 2)),
+                ..act("A creature with power 2 or less can't be blocked this turn", Cost { tap: true, sac_self: true, ..Default::default() }, Pump(Sel::T(0), n(0), n(0), UNBLOCKABLE, Dur::Eot))
+            }],
+            ..card("Escape Tunnel", "", "Land", (0, 0))
+        },
+        CardDef { ai: Ai::Protect, modes: spell(t1("Choose a creature you control", Z_BF, your_creature), Seq(vec![Counters(Sel::T(0), n(1)), Pump(Sel::T(0), n(0), n(0), HEXPROOF, Dur::Eot)])), ..card("Snakeskin Veil", "{G}", "Instant", (0, 0)) },
+        CardDef {
+            ai: Ai::Protect,
+            modes: vec![
+                Mode { cost: None, label: "A permanent you control gains hexproof and indestructible", targets: t1("Choose a permanent you control", Z_BF, |g, t, you, _| matches!(t, Tgt::Obj(i, _) if g.o(i).ctrl == you)), eff: Pump(Sel::T(0), n(0), n(0), HEXPROOF | INDESTRUCTIBLE, Dur::Eot) },
+                Mode { cost: None, label: "Create a 1/1 Pilot", targets: vec![], eff: Token(Who::You, "Pilot", n(1)) },
+            ],
+            ..card("Defend the Rider", "{G}", "Instant", (0, 0))
+        },
+        CardDef { token: true, ..card("Pilot", "", "Creature — Pilot", (1, 1)) },
+        CardDef {
+            trigs: vec![Trig { targets: t1("Choose a creature you control to get a +1/+1 counter", Z_BF, your_creature), ..trig("Put a +1/+1 counter on target creature you control", landfall, Counters(Sel::T(0), n(1))) }],
+            acts: vec![Act { ai: (40, 30), cond: Some(|g, me| !g.ch(me).is(CREATURE)), ..act("Becomes a 7/7 Beast creature as well", Cost { mana: Mana::parse("{5}{G}{G}"), ..Default::default() }, Do(|g, c| {
+                if g.same(Tgt::Obj(c.src, c.src_zcc)).is_none() { return }
+                let f = Float { from: g.o(c.src).def, id: c.src, zcc: c.src_zcc, p: 0, t: 0, kw: 0, dur: Dur::Forever, you: c.you, lose: false, animate: Some(Animate { types: CREATURE, colors: G, subs: sub_bit("Beast"), p: 7, t: 7 }) };
+                g.floats.push(f); g.dirty = true;
+            })) }],
+            landfall: true, ..card("Ride the Shoopuf", "{1}{G}", "Enchantment", (0, 0))
+        },
+        CardDef {
+            trigs: vec![
+                Trig { targets: t1("Choose a land you control to earthbend", Z_BF, |g, t, you, _| matches!(t, Tgt::Obj(i, _) if g.ch(i).is(LAND) && g.o(i).ctrl == you)), ..trig("Earthbend 2, then put a basic land from your library onto the battlefield tapped", enters, Seq(vec![Do(|g, c| earthbend(g, c, 2)), FetchBasic(Who::You, 1)])) },
+                trig("Put a quest counter on this enchantment", landfall, Do(|g, c| {
+                    if g.same(Tgt::Obj(c.src, c.src_zcc)).is_none() { return }
+                    g.om(c.src).quest += 1;
+                    let id = c.src;
+                    g.event(|| serde_json::json!({"t":"counters","id":id,"kind":"quest","amount":1}));
+                    if g.o(c.src).quest >= 4 { let ctx = Ctx::new(g, c.src, c.you); g.pending.push(Pend { ctx, trig: ascension() }) }
+                })),
+            ],
+            landfall: true, ..card("Earthbender Ascension", "{2}{G}", "Enchantment", (0, 0))
+        },
+        CardDef { modes: spell(vec![], FetchBasic(Who::You, 1)), ..card("Shared Roots", "{1}{G}", "Sorcery — Lesson", (0, 0)) },
+        CardDef { mana: tap_for(G), ..card("Llanowar Elves", "{G}", "Creature — Elf Druid", (1, 1)) },
+        CardDef {
+            trigs: vec![Trig { targets: t1("Choose a creature to get a +1/+1 counter", Z_BF, |g, t, _, _| matches!(t, Tgt::Obj(i, _) if g.ch(i).is(CREATURE))), ..trig("Put a +1/+1 counter on target creature", landfall, Counters(Sel::T(0), n(1))) }],
+            acts: vec![Act { ai: (62, 40), cond: Some(|g, me| { let p = g.o(me).ctrl; g.creatures(p).any(|i| g.o(i).plus > 0) }), ..act("Double the +1/+1 counters on each creature you control", Cost { mana: Mana::parse("{3}{G}{G}"), ..Default::default() }, Do(|g, c| for i in g.creatures(c.you).collect::<Vec<_>>() { let k = g.o(i).plus.max(0) as i32; g.add_counters(i, k) })) }],
+            landfall: true, ..card("Bristly Bill, Spine Sower", "{1}{G}", "Legendary Creature — Plant Druid", (2, 2))
+        },
+        CardDef {
+            kw: TRAMPLE, enters_counters: 1,
+            trigs: vec![trig("Double the +1/+1 counters on this creature", landfall, Counters(Sel::This, Amt::F(|g, c| g.o(c.src).plus.max(0) as i32)))],
+            landfall: true, ..card("Mossborn Hydra", "{2}{G}", "Creature — Elemental Hydra", (0, 0))
+        },
+        CardDef { trigs: vec![trig("Put a +1/+1 counter on this creature", landfall, Counters(Sel::This, n(1)))], landfall: true, ..card("Sazh's Chocobo", "{G}", "Creature — Bird", (0, 1)) },
+        CardDef { kw: TRAMPLE, trigs: vec![trig("Double its power until end of turn", landfall, Pump(Sel::This, Amt::F(|g, c| g.ch(c.src).p as i32), n(0), 0, Dur::Eot))], landfall: true, ..card("Tifa Lockhart", "{1}{G}", "Legendary Creature — Human Monk", (1, 2)) },
+        CardDef { top_birds: true, ..card("Traveling Chocobo", "{2}{G}", "Creature — Bird", (3, 2)) },
     ]
+}
+fn landfall(g: &Game, e: &Ev, me: Id) -> bool { matches!(e, Ev::Enter(i) if g.ch(*i).is(LAND) && g.o(*i).ctrl == g.o(me).ctrl) }
+/// Sacrifice the land for a basic. 1: it enters tapped, 2: and is untapped again with four or more lands.
+fn fetch(how: u8) -> Act { Act { ai: (30, 30), ..act("Put a basic land from your library onto the battlefield tapped", Cost { tap: true, sac_self: true, ..Default::default() }, FetchBasic(Who::You, how)) } }
+fn ascension() -> &'static Trig {
+    static T: OnceLock<Trig> = OnceLock::new();
+    T.get_or_init(|| Trig { targets: t1("Choose a creature you control", Z_BF, your_creature), ..trig("+1/+1 counter and trample until end of turn", never, Seq(vec![Counters(Sel::T(0), n(1)), Pump(Sel::T(0), n(0), n(0), TRAMPLE, Dur::Eot)])) })
+}
+/// Earthbend N: target land becomes a 0/0 creature with haste and gets N counters. It comes back tapped if it dies or is exiled.
+fn earthbend(g: &mut Game, c: &mut Ctx, n: i32) {
+    let Some(i) = c.tg.first().and_then(|t| g.same(t.1)) else { return };
+    let (from, zcc) = (g.o(c.src).def, g.o(i).zcc);
+    g.floats.push(Float { from, id: i, zcc, p: 0, t: 0, kw: HASTE, dur: Dur::Forever, you: c.you, lose: false, animate: Some(Animate { types: CREATURE, colors: 0, subs: 0, p: 0, t: 0 }) });
+    g.dirty = true;
+    g.add_counters(i, n);
+    g.earth.push((i, zcc, c.you));
+}
+pub fn earth_return() -> &'static Trig {
+    static T: OnceLock<Trig> = OnceLock::new();
+    T.get_or_init(|| trig("Return this land to the battlefield tapped", never, Do(|g, c| if let Some(i) = g.same(Tgt::Obj(c.src, c.src_zcc)) { if matches!(g.o(i).zone, Zone::Graveyard | Zone::Exile) { g.enter(i, c.you, NONE, true) } })))
 }
 fn loy(n: i32) -> Cost { Cost { loyalty: Some(n), ..Default::default() } }
 const fn mana(mask: u8) -> ManaAb { ManaAb { amount: 1, mask, cond: None, creature_only: false } }
@@ -506,6 +585,7 @@ fn creature(g: &Game, i: Id, _: P, _: Id) -> bool { g.ch(i).is(CREATURE) }
 fn creature_or_walker(g: &Game, t: Tgt, _: P, _: Id) -> bool { matches!(t, Tgt::Obj(i, _) if g.ch(i).is(CREATURE | PLANESWALKER)) }
 fn opp_creature(g: &Game, t: Tgt, you: P, _: Id) -> bool { matches!(t, Tgt::Obj(i, _) if g.ch(i).is(CREATURE) && g.o(i).ctrl != you) }
 pub fn jace() -> u64 { static S: OnceLock<u64> = OnceLock::new(); *S.get_or_init(|| sub_bit("Jace")) }
+pub fn bird() -> u64 { static S: OnceLock<u64> = OnceLock::new(); *S.get_or_init(|| sub_bit("Bird")) }
 pub fn spirit() -> u64 { static S: OnceLock<u64> = OnceLock::new(); *S.get_or_init(|| sub_bit("Spirit")) }
 /// One option per card name, in alphabetical order.
 fn names(f: fn(&CardDef) -> bool) -> Vec<Opt> {

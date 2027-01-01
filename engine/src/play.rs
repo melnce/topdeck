@@ -243,6 +243,10 @@ impl Game {
                 _ => {}
             }
         }
+        if self.sees_top(p) { if let Some(&id) = pl.lib.last() {
+            if self.d(id).is(LAND) { if land_ok { v.push(Opt::new(OT::PlayLand).card(id)) } }
+            else if self.d(id).subs & crate::cards::bird() != 0 && self.can_cast(p, id, Via::FromExile) { v.push(Opt::new(OT::Cast).card(id).via(Via::FromExile)) }
+        } }
         // cards another player owns, exiled face down for you, or exiled with a permanent that lets you cast them
         for q in 0..2 { for &id in &self.pl[q].exile {
             if self.o(id).may_play != Some(p) { continue }
@@ -816,13 +820,14 @@ impl Game {
                 self.om(s).copy = true;
                 s
             } else { c.id };
+            let from_lib = self.o(c.id).zone == Zone::Library;
             let fix = self.face(c.id, c.via);
             self.move_to(sid, Zone::Stack);
             { let o = self.om(sid); o.def = if c.via == Via::Prepared { o.def } else { fix }; o.ctrl = p; o.x = c.ctx.x; }
             let d = self.d(sid);
             { let o = self.om(sid); o.ch = Chars { types: d.types, colors: d.colors, ward: d.ward, p: d.p, t: d.t, kw: d.kw, subs: d.subs, noabil: false }; }
             c.ctx.src = sid; c.ctx.src_zcc = self.o(sid).zcc;
-            let how = match c.via { Via::Flashback => " with flashback", Via::Warp => " for its warp cost", Via::Plotted => " (plotted)", Via::FromExile => " from exile", _ if c.ctx.kicked => " with kicker", _ => "" };
+            let how = match c.via { Via::Flashback => " with flashback", Via::Warp => " for its warp cost", Via::Plotted => " (plotted)", Via::FromExile if from_lib => " from the top of their library", Via::FromExile => " from exile", _ if c.ctx.kicked => " with kicker", _ => "" };
             self.say(|g| format!("{} casts {}{how}{on}", g.pname(p), d.name));
             self.event(|| json!({"t":"cast","id":sid,"name":d.name,"controller":p}));
             if c.via == Via::Warp { self.warped = true }

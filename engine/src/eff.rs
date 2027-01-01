@@ -199,11 +199,11 @@ impl Game {
                 self.say(|g| format!("{} sacrifices {}", g.pname(p), g.d(pick).name));
                 self.move_to(pick, Zone::Graveyard);
             }
-            Eff::FetchBasic(w) => {
+            Eff::FetchBasic(w, how) => {
                 let p = self.who(*w, c);
                 match self.ans.take() {
                     Some(o) => {
-                        if o.ty == OT::Card { self.say(|g| format!("{} puts {} onto the battlefield", g.pname(p), g.d(o.card).name)); self.enter(o.card, p, NONE, false) }
+                        if o.ty == OT::Card { self.say(|g| format!("{} puts {} onto the battlefield", g.pname(p), g.d(o.card).name)); self.enter(o.card, p, NONE, *how > 0); if *how == 2 && self.count(|g, i| g.ch(i).is(LAND) && g.o(i).ctrl == p) >= 4 { self.tap(o.card, false) } }
                         self.shuffle(p);
                     }
                     None => {

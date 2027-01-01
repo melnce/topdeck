@@ -4,15 +4,15 @@ const fs = require("fs"), path = require("path"), E = require(path.resolve(__dir
   const e = await E.load(), out = path.resolve(__dirname, "../dist"), ids = e.decks().map(d => d.id);
   const samples = {}; let slow = 0, n = 0, total = 0;
   const assert = (c, m) => { if (!c) throw new Error(m); };
-  for (let s = 0; s < 10; s++) {
+  for (let s = 0; s < 12; s++) {
     const g = e.newGame({ decks: [ids[s % ids.length], ids[(s + 1 + (s >> 2)) % ids.length]], smoothHands: true, seed: s });
     for (let k = 0; k < 3000; k++) {
       const v = g.view(0);
       if (v.winner !== null) break;
       const d = v.decision, key = d.kind + (d.kind === "mode" ? ":" + d.prompt : "");
       if (d.options && (!samples[key] || samples[key].battlefield.length < 4)) samples[key] = v;
-      const t = performance.now(); const i = g.bot({ sims: s < 8 ? 0 : 40 }); const ms = performance.now() - t;
-      if (s >= 8) { slow = Math.max(slow, ms); total += ms; n++; }
+      const t = performance.now(); const i = g.bot({ sims: s < 10 ? 0 : 40 }); const ms = performance.now() - t;
+      if (s >= 10) { slow = Math.max(slow, ms); total += ms; n++; }
       if (k === 40) { const a = JSON.stringify(g.view(-1)); g.act(i); g.undo(); assert(JSON.stringify(g.view(-1)) === a, "undo changed the game"); }
       if (k === 60) { const r = e.newGame(g.save()); assert(JSON.stringify(r.view(-1)) === JSON.stringify(g.view(-1)), "a saved game loads differently"); r.free(); }
       g.act(i, 0);

@@ -50,6 +50,7 @@ pub struct Obj {
     /// a token, also when it is a copy of a card
     pub tok: bool,
     pub lore: u8,
+    pub quest: u8,
     /// exhaust abilities already used
     pub spent: u8,
     /// X of the spell on the stack
@@ -221,6 +222,8 @@ pub struct Game {
     /// (source, its zcc, exiled card, its zcc)
     pub links: Vec<(Id, u16, Id, u16)>,
     pub returns: Vec<Id>,
+    /// earthbent lands: (land, its zcc, who bent it)
+    pub earth: Vec<(Id, u16, P)>,
     pub dec: Option<Decision>,
     pub ans: Option<Opt>,
     pub winner: Option<u8>, // 2 = draw
@@ -258,7 +261,7 @@ impl Game {
         let mut g = Game {
             objs: Vec::with_capacity(160), pl: [Player::default(), Player::default()], bf: vec![], stack: vec![], turn: 1, active: 0,
             step: Step::Mulligan, begun: true, prio: 0, passes: 0, first_done: false, regular_after: false, extra_cleanup: false, frames: vec![], pending: vec![], floats: vec![], links: vec![],
-            returns: vec![], dec: None, ans: None, winner: None, nonland_left: false, warped: false, exiled_now: false, extra_turns: vec![], with: vec![], first: 0, full_control: [false; 2], stops: [DEFAULT_STOPS; 2],
+            returns: vec![], earth: vec![], dec: None, ans: None, winner: None, nonland_left: false, warped: false, exiled_now: false, extra_turns: vec![], with: vec![], first: 0, full_control: [false; 2], stops: [DEFAULT_STOPS; 2],
             rng: seed.wrapping_mul(0x9E3779B97F4A7C15) ^ 0xD1B54A32D192ED03, ts: 0, uid: 10000, dirty: true, rec, log: vec![], evs: vec![],
         };
         if g.rng == 0 { g.rng = 1 }
@@ -337,7 +340,7 @@ impl Game {
         let ch = Self::base_chars(&db().cards[def as usize]);
         self.objs.push(Obj {
             def, base: def, owner, ctrl: owner, zone, zcc: 0, ch, lki: ch, lki_plus: 0, tapped: false, sick: false, damage: 0, dt: false, plus: 0, loyalty: 0, used: 0,
-            attached: NONE, attacking: None, blocking: NONE, blocked: false, prepared: false, copy: false, tok: db().cards[def as usize].token, lore: 0, spent: 0, x: 0, named: u16::MAX, facedown: false, may_play: None, fb: false, exile_play: None, exile_turn: 0, warped: false, ts: 0,
+            attached: NONE, attacking: None, blocking: NONE, blocked: false, prepared: false, copy: false, tok: db().cards[def as usize].token, lore: 0, quest: 0, spent: 0, x: 0, named: u16::MAX, facedown: false, may_play: None, fb: false, exile_play: None, exile_turn: 0, warped: false, ts: 0,
         });
         id
     }
@@ -357,7 +360,7 @@ impl Game {
         for f in &self.floats {
             let o = &mut self.objs[f.id as usize];
             if o.zcc != f.zcc { continue }
-            if let Some(a) = f.animate { let c = &mut o.ch; c.types |= a.types; c.colors = a.colors; c.subs |= a.subs; c.p = a.p; c.t = a.t }
+            if let Some(a) = f.animate { let c = &mut o.ch; c.types |= a.types; if a.colors != 0 { c.colors = a.colors } c.subs |= a.subs; c.p = a.p; c.t = a.t }
             if f.lose { o.ch.noabil = true; o.ch.kw = 0; o.ch.ward = 0 }
         }
         if stat.len() > 1 { stat.sort_by_key(|(i, _)| self.o(*i).ts) }
@@ -404,7 +407,7 @@ impl Game {
                 let ctx = self.ev_ctx(&ev, w);
                 if let Some(c) = t.iff { if !c(self, &ctx) { continue } }
                 if t.once_per_turn { self.om(w).used |= 1 << i }
-                self.pending.push(Pend { ctx, trig: t });
+                for _ in 0..1 + self.birds(&ev, w) { self.pending.push(Pend { ctx: ctx.clone(), trig: t }) }
             } }
             match ev {
                 Ev::Cast(s, p) if self.ch(w).has(PROWESS) && self.o(w).ctrl == p && !self.d(s).is(CREATURE) => {
@@ -422,6 +425,15 @@ impl Game {
     pub fn exposed(&self, id: Id) -> bool { self.ch(id).is(CREATURE) && self.bf.iter().any(|i| self.d(*i).no_hexproof && !self.ch(*i).noabil && self.o(*i).ctrl != self.o(id).ctrl) }
     /// Mana value; X counts only on the stack, and a back face has the front's.
     pub fn mv(&self, id: Id) -> i32 { let d = self.d(id); d.back_mv.unwrap_or_else(|| d.cost.mv() + if self.o(id).zone == Zone::Stack { self.o(id).x * d.cost.x as i32 } else { 0 }) }
+    /// Traveling Chocobo: how many extra times this event triggers abilities of w.
+    fn birds(&self, ev: &Ev, w: Id) -> usize {
+        let Ev::Enter(x) = *ev else { return 0 };
+        let (you, c) = (self.o(w).ctrl, self.ch(x));
+        if self.o(x).ctrl != you || !(c.is(LAND) || c.subs & crate::cards::bird() != 0) { return 0 }
+        self.bf.iter().filter(|i| self.o(**i).ctrl == you && self.d(**i).top_birds && !self.ch(**i).noabil).count()
+    }
+    /// Does p see and play the top card of their library?
+    pub fn sees_top(&self, p: P) -> bool { self.bf.iter().any(|i| self.o(*i).ctrl == p && self.d(*i).top_birds && !self.ch(*i).noabil) }
     fn ev_ctx(&self, ev: &Ev, w: Id) -> Ctx {
         let mut c = Ctx::new(self, w, self.o(w).ctrl);
         match *ev {
@@ -465,7 +477,7 @@ impl Game {
         let o = self.om(id);
         o.zone = to2; o.zcc += 1;
         o.tapped = false; o.sick = true; o.damage = 0; o.dt = false; o.plus = 0; o.used = 0; o.attached = NONE; o.attacking = None; o.blocking = NONE; o.blocked = false;
-        o.lore = 0; o.spent = 0; o.x = 0; o.named = u16::MAX; o.facedown = false; o.may_play = None;
+        o.lore = 0; o.quest = 0; o.spent = 0; o.x = 0; o.named = u16::MAX; o.facedown = false; o.may_play = None;
         o.prepared = false; o.fb = false; o.exile_play = None; o.warped = false; o.ts = ts; o.exile_turn = turn;
         if to != Zone::Stack && !gone { o.def = o.base }
         o.ch = Self::base_chars(&db().cards[o.def as usize]);
@@ -486,7 +498,13 @@ impl Game {
     pub fn move_many(&mut self, ids: &[Id], to: Zone) {
         let before = self.bf.clone();
         let from: Vec<Zone> = ids.iter().map(|i| self.o(*i).zone).collect();
+        let zs: Vec<u16> = ids.iter().map(|i| self.o(*i).zcc).collect();
         for &i in ids { self.raw_move(i, to) }
+        if !self.earth.is_empty() && matches!(to, Zone::Graveyard | Zone::Exile) {
+            for (k, &i) in ids.iter().enumerate() {
+                if let Some(&(_, _, you)) = self.earth.iter().find(|e| e.0 == i && e.1 == zs[k]) { let ctx = Ctx::new(self, i, you); self.pending.push(Pend { ctx, trig: crate::cards::earth_return() }) }
+            }
+        }
         if from.iter().any(|z| *z == Zone::Battlefield) {
             self.refresh();
             for (k, &i) in ids.iter().enumerate() {
@@ -510,7 +528,7 @@ impl Game {
         if let Some(f) = face { let d = &db().cards[f as usize]; let o = self.om(id); o.def = f; o.ch = Self::base_chars(d); o.loyalty = d.loyalty }
         let def = self.d(id);
         let o = self.om(id);
-        o.ctrl = ctrl; o.attached = attach; o.tapped = tapped; o.prepared = def.enters_prepared;
+        o.ctrl = ctrl; o.attached = attach; o.tapped = tapped; o.prepared = def.enters_prepared; o.plus = def.enters_counters;
         if let Some(c) = def.enters_tapped { if c(self, id) { self.om(id).tapped = true } }
         self.refresh();
         self.emit(Ev::Enter(id));

@@ -48,6 +48,7 @@ impl Game {
         let players: Vec<Value> = (0..2u8).map(|p| {
             let x = self.p(p);
             json!({"life":x.life,"poison":x.poison,"library":x.lib.len(),"handCount":x.hand.len(),
+                "libraryTop": if sees(p) && self.sees_top(p) { json!(x.lib.last().map(cj)) } else { Value::Null },
                 "hand": if sees(p) { json!(x.hand.iter().map(cj).collect::<Vec<_>>()) } else { Value::Null },
                 "graveyard":x.gy.iter().map(cj).collect::<Vec<_>>(),"exile":x.exile.iter().map(cj).collect::<Vec<_>>(),
                 "mana":mana(&x.pool, &x.cpool),"landPlays":x.land_plays,"gainedThisTurn":x.gained,"lostThisTurn":x.lost})
@@ -59,6 +60,7 @@ impl Game {
             if o.plus > 0 { cnt.insert("+1/+1".into(), json!(o.plus)); }
             if o.plus < 0 { cnt.insert("-1/-1".into(), json!(-o.plus)); }
             if o.lore > 0 { cnt.insert("lore".into(), json!(o.lore)); }
+            if o.quest > 0 { cnt.insert("quest".into(), json!(o.quest)); }
             if o.named != u16::MAX { v["note"] = json!(format!("chosen name: {}", db().cards[o.named as usize].name)) }
             if c.is(PLANESWALKER) { cnt.insert("loyalty".into(), json!(o.loyalty)); v["loyalty"] = json!(o.loyalty) }
             let mut kw: Vec<String> = KW_NAMES.iter().filter(|k| c.has(k.0)).map(|k| k.1.to_string()).collect();

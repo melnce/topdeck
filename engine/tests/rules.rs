@@ -330,9 +330,9 @@ fn cmd(v: Value) -> Value { wasm::command(&v).unwrap() }
 }
 /// Every card is in exactly one place, and no life total, counter or list goes wrong, in many random games.
 #[test] fn random_games_keep_the_state_sound() {
-    let decks: Vec<Vec<u16>> = [0, 1, 2, 3].iter().map(|i| wasm::parse_deck(wasm::DECKS[*i].3).unwrap()).collect();
+    let decks: Vec<Vec<u16>> = [0, 1, 2, 3, 4].iter().map(|i| wasm::parse_deck(wasm::DECKS[*i].3).unwrap()).collect();
     for s in 0..1000u64 {
-        let (a, b) = ((s % 4) as usize, (s / 4 % 4) as usize);
+        let (a, b) = ((s % 5) as usize, (s / 5 % 5) as usize);
         let mut g = Game::new([&decks[a], &decks[b]], s, None, s % 10 == 0);
         g.full_control = [s % 5 == 0, s % 7 == 0];
         let mut n = 0;
@@ -679,4 +679,76 @@ fn pass_until(g: &mut Game, f: impl Fn(&Game) -> bool) { for _ in 0..60 { if g.w
     // the game runs to the first choice before stops can be set, so the earliest one that can differ is after player 2's first
     assert_eq!(at(json!([]), json!(["combat_begin"])), "combat_begin");
     assert!(["attackers", "end"].contains(&at(json!([]), json!(["attackers", "end"])).as_str()));
+}
+
+// ===== green =====
+const F: &str = "Forest";
+#[test] fn landfall_triggers() {
+    let mut g = simple(&["Sazh's Chocobo", "Tifa Lockhart"], &[F], &[]);
+    pick(&mut g, "Play Forest");
+    assert_eq!((pt(&g, "Sazh's Chocobo"), pt(&g, "Tifa Lockhart")), ((1, 2), (2, 2)));
+}
+#[test] fn hydra_doubles_and_chocobo_triggers_twice() {
+    let mut g = simple(&[F, F, F], &["Mossborn Hydra", F], &[]);
+    pick(&mut g, "Cast Mossborn");
+    assert_eq!(pt(&g, "Mossborn Hydra"), (1, 1));
+    pick(&mut g, "Play Forest");
+    assert_eq!(pt(&g, "Mossborn Hydra"), (2, 2));
+    let mut g = pos(json!({"players":[{"battlefield":["Traveling Chocobo",{"name":"Mossborn Hydra","counters":1}],"library":[F]},{}]}));
+    assert_eq!(g.view(0)["players"][0]["libraryTop"]["name"], F);
+    assert!(g.view(1)["players"][0]["libraryTop"].is_null());
+    pick(&mut g, "Play Forest");
+    assert_eq!(pt(&g, "Mossborn Hydra"), (4, 4), "from the top of the library, and doubled twice");
+}
+#[test] fn birds_from_the_top() {
+    let mut g = pos(json!({"players":[{"battlefield":[F,"Traveling Chocobo"],"library":["Sazh's Chocobo"]},{}]}));
+    pick(&mut g, "Cast Sazh's");
+    assert_eq!(on(&g, "Sazh's Chocobo"), 1);
+}
+#[test] fn bristly_bill() {
+    let mut g = simple(&[F, F, F, F, "Bristly Bill, Spine Sower"], &[F], &[]);
+    pick(&mut g, "Play Forest");
+    assert_eq!(pt(&g, "Bristly Bill, Spine Sower"), (3, 3));
+    pick(&mut g, "Double the");
+    assert_eq!(pt(&g, "Bristly Bill, Spine Sower"), (4, 4));
+}
+#[test] fn fetch_lands() {
+    let mut g = pos(json!({"players":[{"battlefield":["Evolving Wilds","Sazh's Chocobo"],"hand":[M],"library":[F,F]},{}]}));
+    picks(&mut g, &["Evolving Wilds", "Forest"]);
+    assert_eq!((on(&g, "Evolving Wilds"), g.o(find(&g, F)).tapped, pt(&g, "Sazh's Chocobo")), (0, true, (1, 2)));
+    let mut g = pos(json!({"players":[{"battlefield":["Fabled Passage",M,M,M],"hand":[M],"library":[F,F]},{}]}));
+    picks(&mut g, &["Fabled Passage", "Forest"]);
+    assert!(!g.o(find(&g, F)).tapped, "the fourth land");
+}
+#[test] fn veil_saves_a_creature() {
+    let mut g = vs(&[F, "Sazh's Chocobo"], &["Snakeskin Veil"], &[M, M], &["Lightning Strike"]);
+    picks(&mut g, &["Cast Lightning", "Sazh's Chocobo", "Cast Snakeskin", "Sazh's Chocobo"]);
+    assert_eq!(pt(&g, "Sazh's Chocobo"), (1, 2));
+    assert!(g.log.iter().any(|l| l.contains("does nothing")));
+}
+#[test] fn defend_the_rider_stops_destruction() {
+    let mut g = simple(&[S, S, S, S, S, F], &["Deadly Cover-Up"], &["Tifa Lockhart", F]);
+    let v = g.new_obj(db().find("Defend the Rider").unwrap(), 1, Zone::Gone); g.move_to(v, Zone::Hand);
+    picks(&mut g, &["Cast Deadly", "Cast Defend", "hexproof and indestructible", "Tifa"]);
+    assert_eq!(on(&g, "Tifa Lockhart"), 1);
+}
+#[test] fn shoopuf_becomes_a_beast() {
+    let mut g = simple(&[F, F, F, F, F, F, F, "Ride the Shoopuf"], &[M], &[]);
+    picks(&mut g, &["Becomes a 7/7"]);
+    let i = find(&g, "Ride the Shoopuf");
+    assert!(g.ch(i).is(ENCHANTMENT) && g.ch(i).is(CREATURE) && pt(&g, "Ride the Shoopuf") == (7, 7));
+    pass_until(&mut g, |g| g.turn >= 7);
+    assert_eq!(pt(&g, "Ride the Shoopuf"), (7, 7), "for good");
+}
+#[test] fn earthbender_ascension() {
+    let mut g = simple(&[F, F, F, F, F, "Llanowar Elves"], &["Earthbender Ascension", M, "Snakeskin Veil"], &[]);
+    pick(&mut g, "Cast Earthbender"); g.act(0); pick(&mut g, "Mountain");
+    let l = *g.bf.iter().find(|i| g.ch(**i).is(CREATURE) && g.ch(**i).is(LAND)).unwrap();
+    assert_eq!((g.ch(l).p, g.ch(l).has(HASTE), g.o(find(&g, "Earthbender Ascension")).quest), (2, true, 1));
+    { let e = find(&g, "Earthbender Ascension"); g.om(e).quest = 3; }
+    pick(&mut g, "Play Mountain");
+    pick(&mut g, "Forest");
+    assert!(g.ch(l).p == 3 && g.ch(l).has(TRAMPLE), "{} {:?}\n{}", g.ch(l).p, g.dec.as_ref().map(|d| (&d.prompt, &d.labels)), g.log.join("\n"));
+    g.dec = None; g.move_to(l, Zone::Graveyard); g.run();
+    assert!(g.on_bf(l) && g.o(l).tapped && !g.ch(l).is(CREATURE), "the land comes back");
 }
