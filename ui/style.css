@@ -29,6 +29,7 @@ nav{justify-self:start;display:flex;gap:2px;padding-top:6px}nav button{backgroun
 
 /* battlefield */
 #board{position:relative;display:grid;grid-template-rows:minmax(0,1fr) auto minmax(0,1fr);grid-template-columns:minmax(0,1fr) auto;padding:2px 14px 0}
+#far{grid-column:1;grid-row:1}#steps{grid-column:1;grid-row:2}#near{grid-column:1;grid-row:3}
 .half{grid-column:1;display:grid;grid-template-rows:.62fr 1fr}#near{grid-template-rows:1fr .62fr}
 .row{container-type:size;display:flex;gap:14px;justify-content:center;align-items:center}
 .perm{--h:min(92cqh,calc((100cqw - (var(--n) - 1)*14px)/var(--n)*1.16),196px);position:relative;height:var(--h);width:calc(var(--h)/1.16);flex:none;border-radius:10px;background:linear-gradient(160deg,var(--f1),var(--f2));padding:4px;box-shadow:inset 0 1px 0 #fff7,0 3px 0 #17100d,0 10px 14px #000a;container-type:size;transition:transform .2s,filter .2s}
@@ -154,8 +155,7 @@ dialog ul,dialog ol{margin:0;padding:0;list-style:none}dialog ol{max-height:55vh
 .edge .pt{right:2px;bottom:2px}.edge .ct{left:2px;top:2px;right:auto}
 header .piles{padding-top:6px;z-index:2;justify-self:end}#backs{position:relative;top:-22px;left:0;padding:0;justify-content:center;min-width:60px}#backs::after{content:attr(data-n);position:absolute;left:50%;bottom:-8px;translate:-50% 0;min-width:24px;padding:0 6px;border-radius:12px;text-align:center;background:var(--ink);font:700 15px/24px Alegreya,serif}
 #board{padding-inline:0}
-#board.has-z3 #stack:not(:empty){grid-column:1;justify-self:end;align-self:center;grid-row:1/4;margin-right:calc(var(--edge-slot-board) + 18px);margin-left:0;width:clamp(128px,14vw,190px);z-index:4}
-#board:not(.has-z3) #stack:not(:empty){grid-column:2}
+#board.has-z3 #stack:not(:empty){position:absolute;right:calc(var(--edge-slot-board) + var(--edge-pad));top:50%;translate:0 -50%;margin:0;width:clamp(128px,14vw,190px);max-height:88%;z-index:4}
 .plate,#foe{margin:0}.back .face{width:84px;height:84px}.back .life{left:50%}#me{z-index:2}
 .plate .who,#foe .who,#me .who{display:none}.plate.talk .who{display:block;position:absolute;left:calc(100% + 8px);right:auto;bottom:0;top:auto;text-align:left;z-index:3}.plate .who b{display:none}.plate .who .to{font-size:17px;padding:3px 8px;border-radius:8px;background:#1b120fe0}
 #me:has(.to) .who,#me:has(.float) .who{left:calc(100% + 8px);bottom:0}
