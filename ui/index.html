@@ -7,13 +7,13 @@
 <link rel="stylesheet" href="style.css"></head><body>
 <div id="scene" aria-hidden="true"></div>
 <main id="table">
- <header><div class="piles" id="foepiles"></div><div id="foebox"><div id="backs" aria-hidden="true"></div><div class="plate" id="foe"></div></div>
+ <header><div class="piles" id="foepiles"></div><div id="backs" aria-hidden="true"></div>
   <nav><button id="hintb">Hint</button><button id="undo">Undo</button><button id="logb">Log</button><button id="opt">Options</button><button id="newb">New</button></nav></header>
- <section id="board"><div class="half" id="far"><div class="row small" data-r="01"></div><div class="row" data-r="00"></div></div>
+ <section id="board"><div class="half" id="far"><div class="back"><div class="row small lands" data-r="01"></div><div class="plate" id="foe"></div><div class="row small rest" data-r="02"></div></div><div class="front"><div class="row" data-r="00"></div><div class="row tall" data-r="03"></div></div></div>
   <div id="steps" role="group" aria-label="Turn steps. Choose a step to stop there."></div>
-  <div class="half" id="near"><div class="row" data-r="10"></div><div class="row small" data-r="11"></div></div>
+  <div class="half" id="near"><div class="front"><div class="row" data-r="10"></div><div class="row tall" data-r="13"></div></div><div class="back"><div class="row small lands" data-r="11"></div><div class="plate" id="me"></div><div class="row small rest" data-r="12"></div></div></div>
   <div id="stack" aria-label="Stack"></div></section>
- <footer><div id="mebox"><div class="plate" id="me"></div><div class="piles" id="mypiles"></div></div><div id="hand" aria-label="Your hand"></div>
+ <footer><div class="piles" id="mypiles"></div><div id="hand" aria-label="Your hand"></div>
   <div id="act"><div id="hint" hidden></div><p id="mode"></p><p id="prompt" aria-live="polite"></p><div id="btns"></div></div></footer>
 </main>
 <svg id="arrows" aria-hidden="true"><defs><marker id="tip" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10L3 5Z" fill="context-stroke"/></marker></defs><g></g></svg>

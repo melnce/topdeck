@@ -13,7 +13,7 @@ button:focus-visible,[tabindex]:focus-visible{outline:3px solid #fff;outline-off
 #fx{position:fixed;inset:0;width:100%;height:100%;pointer-events:none;z-index:32}
 
 /* players */
-header{display:grid;grid-template-columns:1fr auto 1fr;align-items:start;padding:0 14px;height:84px;z-index:4}
+header{display:grid;grid-template-columns:1fr auto 1fr;align-items:start;padding:0 14px;height:54px;z-index:4}
 #foebox{position:relative;display:grid;justify-items:center}#backs{position:absolute;top:-34px;left:100%;display:flex;padding-left:6px}
 #backs i{width:44px;height:62px;margin-left:-20px;border-radius:5px;overflow:hidden;box-shadow:0 3px 6px #0009;transform:translateY(var(--y)) rotate(var(--r));transform-origin:50% -60px}#backs i:first-child{margin-left:0}#backs svg,.pile svg{display:block;width:100%;height:100%}
 nav{justify-self:end;display:flex;gap:2px;padding-top:6px}nav button{background:#1b120fb8;font-size:15px;padding:0 12px}nav button:hover{background:#3b2a22}nav button:disabled{opacity:.4;cursor:default}
@@ -137,3 +137,18 @@ dialog ul,dialog ol{margin:0;padding:0;list-style:none}dialog ol{max-height:55vh
 .card.whole .pt{right:calc(var(--w)*.035);bottom:calc(var(--w)*.105)}.card.whole .note{top:-10px;bottom:auto}
 .printed .tap .in,.printed #board .att .in,.printed #hand.mine .card:not(.can):not(.drag),.printed .perm.can:hover,.printed .land.will{filter:none}
 .printed .tap{transform:rotate(14deg)}.printed .perm.land.tap{transform:rotate(16deg)}.printed .plate.can .face{animation:none}
+
+/* where things stand: lands left, portrait middle, artifacts and enchantments right, Sagas and planeswalkers at the right of the creatures */
+.half{grid-template-rows:minmax(0,.66fr) minmax(0,1fr)}#near{grid-template-rows:minmax(0,1fr) minmax(0,.66fr)}
+.back{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);gap:18px;align-items:center;min-height:0}.back .row{height:100%}.back .lands{justify-content:flex-start}.back .rest{justify-content:flex-end}
+.front{display:flex;gap:14px;min-height:0}.front .row{height:100%;flex:1}.front .tall{flex:0 0 min(30%,calc(var(--c,0)*150px));justify-content:flex-end}.front .tall:empty{display:none}
+header{grid-template-columns:1fr auto 1fr}header .piles{padding-top:6px;z-index:2}#backs{position:relative;top:-22px;left:0;padding:0;justify-content:center;min-width:60px}#backs::after{content:attr(data-n);position:absolute;left:50%;bottom:-8px;translate:-50% 0;min-width:24px;padding:0 6px;border-radius:12px;text-align:center;background:var(--ink);font:700 15px/24px Alegreya,serif}
+.plate,#foe{margin:0}.back .face{width:84px;height:84px}.back .life{left:50%}#me{z-index:2}
+.plate .who,#foe .who,#me .who{display:none}.plate.talk .who{display:block;position:absolute;left:calc(100% + 8px);right:auto;bottom:0;top:auto;text-align:left;z-index:3}.plate .who b{display:none}.plate .who .to{font-size:17px;padding:3px 8px;border-radius:8px;background:#1b120fe0}
+#me:has(.to) .who,#me:has(.float) .who{left:calc(100% + 8px);bottom:0}
+.saga{position:absolute;left:5px;top:5px;display:grid;gap:3px}.saga i{font:800 14px/20px var(--sc);width:26px;text-align:center;border-radius:5px;background:#1b120fd9;color:var(--dim)}.saga .past{opacity:.6}.saga .now{background:var(--gold);color:var(--ink)}
+footer .piles{align-self:end;padding-bottom:8px}
+@media(max-width:900px){.back{gap:10px}.back .face{width:76px;height:76px}footer .piles{align-self:center}}
+@media(max-width:560px){.back{gap:8px}.back .face{width:54px;height:54px}.back .life{left:50%}header{height:46px}.front{gap:8px}header .piles{padding-top:4px}}
+@media(min-width:901px){#me .face{width:76px;height:76px}#me{translate:0 -7px}}
+@media(max-width:560px){.back .row{flex-wrap:wrap;gap:6px 9px;align-content:center;overflow:visible}.back .small .perm,.back .perm{--h:42px;margin-right:0}.back .perm.land{--h:36px}.back .land .sym{left:50%;bottom:50%;translate:-50% 50%;width:22px;height:22px;padding:3px}.back .cnt{font-size:13px;line-height:19px;min-width:19px;top:-6px}.front .saga{gap:1px;left:3px;top:3px}.front .saga i{width:18px;font-size:11px;line-height:14px}.front .ct{font-size:12px}}
