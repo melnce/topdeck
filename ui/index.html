@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Topdeck</title>
+<meta name="claude:search" content="A playable Magic: The Gathering practice table against a simple bot, with painted card pictures or the player's own from a folder on their device. Play full 60-card decks, drag cards from a fanned hand, choose targets, attack and block, respond on the stack, take back a choice and set the steps to stop at. Each half of the table is painted in the material of that player's lands. Also called an MTG simulator or card game board.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alegreya:wght@500;700;800&family=Alegreya+SC:wght@700;800&display=swap">
+<link rel="stylesheet" href="style.css"></head><body>
+<div id="scene" aria-hidden="true"></div>
+<main id="table">
+ <header><div class="piles" id="foepiles"></div><div id="foebox"><div id="backs" aria-hidden="true"></div><div class="plate" id="foe"></div></div>
+  <nav><button id="hintb">Hint</button><button id="undo">Undo</button><button id="logb">Log</button><button id="opt">Options</button><button id="newb">New</button></nav></header>
+ <section id="board"><div class="half" id="far"><div class="row small" data-r="01"></div><div class="row" data-r="00"></div></div>
+  <div id="steps" role="group" aria-label="Turn steps. Choose a step to stop there."></div>
+  <div class="half" id="near"><div class="row" data-r="10"></div><div class="row small" data-r="11"></div></div>
+  <div id="stack" aria-label="Stack"></div></section>
+ <footer><div id="mebox"><div class="plate" id="me"></div><div class="piles" id="mypiles"></div></div><div id="hand" aria-label="Your hand"></div>
+  <div id="act"><div id="hint" hidden></div><p id="mode"></p><p id="prompt" aria-live="polite"></p><div id="btns"></div></div></footer>
+</main>
+<svg id="arrows" aria-hidden="true"><defs><marker id="tip" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="4" markerHeight="4" orient="auto"><path d="M0 0L10 5L0 10L3 5Z" fill="context-stroke"/></marker></defs><g></g></svg>
+<canvas id="fx" aria-hidden="true"></canvas>
+<div id="feed" aria-label="Recent moves"></div><div id="spot" aria-hidden="true"></div>
+<div id="inspect" hidden></div><div id="menu" hidden></div>
+<div id="over" hidden></div>
+<div id="load">Painting the cards…</div>
+<dialog id="dlg"></dialog>
+<script src="art.js"></script><script src="engine.js"></script><script src="ui.js"></script>
+</body></html>

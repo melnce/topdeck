@@ -1,0 +1,24 @@
+Deck
+3 Spell Snare (ECL) 71
+2 Three Steps Ahead (OTJ) 75
+4 Requiting Hex (ECL) 116
+4 Consult the Star Charts (EOE) 51
+4 Countersculpt (FRA) 25
+1 Bitter Triumph (TDC) 173
+1 Feed the Cycle (BLB) 94
+1 Nowhere to Run (DSK) 111
+3 Jace's Machinations (FRA) 32
+2 Break Under Pressure (FRA) 50
+1 Sphinx of False Conclusions (FRA) 40
+4 The Theorist, Jace Beleren (FRA) 43
+4 Deadly Cover-Up (MKM) 83
+3 Island (MDD) 294
+3 Swamp (MDD) 296
+2 Theorist's Sanctum (FRA) 191
+4 Gloomlake Verge (DSK) 260
+2 Restless Reef (LCI) 282
+4 Shipwreck Marsh (FRA) 189
+1 Undercity Sewers (MKM) 270
+4 Watery Grave (TRK) 306
+1 Demolition Field (FDN) 687
+2 Petrified Hamlet (SOS) 259

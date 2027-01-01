@@ -1,0 +1,13 @@
+# never public: printed card texts, card images, keys
+local/
+cards.json
+*.env
+keys/
+*.jpg
+*.jpeg
+*.png
+*.webp
+*.avif
+target/
+node_modules/
+sample-*.json

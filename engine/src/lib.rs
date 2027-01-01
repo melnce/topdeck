@@ -1,0 +1,11 @@
+pub mod bot;
+pub mod bot1;
+pub mod cards;
+pub mod defs;
+pub mod eff;
+pub mod game;
+pub mod play;
+pub mod scenario;
+pub mod view;
+pub mod wasm;
+pub mod why;
