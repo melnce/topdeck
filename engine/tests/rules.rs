@@ -302,6 +302,7 @@ fn cmd(v: Value) -> Value { wasm::command(&v).unwrap() }
         for k in 0..60 {
             // switched on and off during play, with an undo after a switch
             if k % 9 == 4 { cmd(json!({"op":"control","game":id,"seat":k % 2,"on":k % 4 < 2})); }
+            if k % 17 == 5 { cmd(json!({"op":"stops","game":id,"seat":k % 2,"own":["main1","upkeep"],"other":(if k % 2 == 0 { vec!["combat_begin", "end"] } else { vec!["draw"] })})); }
             if k % 13 == 12 { cmd(json!({"op":"undo","game":id})); }
             if !full(&id)["winner"].is_null() { break }
             let i = cmd(json!({"op":"bot","game":id,"sims":0}));
@@ -665,4 +666,17 @@ fn pass_until(g: &mut Game, f: impl Fn(&Game) -> bool) { for _ in 0..60 { if g.w
     let d = wasm::parse_deck(wasm::DECKS[0].3).unwrap();
     let bad = |h: usize| (0..400).filter(|s| { let g = Game::setup_with([&d, &d], *s, Some(0), false, h); let n = g.pl[0].hand.iter().filter(|i| g.d(**i).is(LAND)).count(); !(2..=4).contains(&n) }).count();
     assert!(bad(2) * 3 < bad(1) * 2, "{} {}", bad(2), bad(1));
+}
+
+#[test] fn stops_can_be_chosen() {
+    let at = |own: Value, other: Value| {
+        let sc = json!({"active":1,"step":"upkeep","players":[{"battlefield":[S],"hand":["Requiting Hex"]},{"battlefield":["Healer's Hawk"],"library":["Plains"]}]});
+        let id = cmd(json!({"op":"new","decks":["dimir-jace-control","mono-white-lifegain"],"seed":4,"scenario":sc}));
+        cmd(json!({"op":"stops","game":id,"seat":0,"own":own,"other":other}));
+        for _ in 0..30 { let v = cmd(json!({"op":"view","game":id,"seat":0})); if v["decision"]["player"] == 0 { return v["step"].as_str().unwrap().to_string() } let i = cmd(json!({"op":"bot","game":id,"sims":0})); cmd(json!({"op":"act","game":id,"i":i})); }
+        panic!("no stop")
+    };
+    // the game runs to the first choice before stops can be set, so the earliest one that can differ is after player 2's first
+    assert_eq!(at(json!([]), json!(["combat_begin"])), "combat_begin");
+    assert!(["attackers", "end"].contains(&at(json!([]), json!(["attackers", "end"])).as_str()));
 }

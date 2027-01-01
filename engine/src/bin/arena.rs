@@ -5,14 +5,14 @@ pub fn deck(path: &str) -> Vec<u16> {
     std::fs::read_to_string(path).unwrap().lines().filter_map(|l| { let (n, r) = l.split_once(' ')?; let n: usize = n.parse().ok()?; let name = r.split(" (").next().unwrap(); Some(vec![db().find(name).unwrap_or_else(|| panic!("unknown card {name}")); n]) }).flatten().collect()
 }
 /// A player: deck and bot, e.g. red:20, white:q (quick), dimir:v1:20 (first bot version)
-struct Pl { deck: Vec<u16>, old: bool, sims: usize, name: String }
+struct Pl { deck: Vec<u16>, old: u8, sims: usize, name: String }
 fn player(s: &str) -> Pl {
     let dir = std::env::var("DECKS").unwrap_or("decks".into());
     let mut it = s.split(':');
     let d = it.next().unwrap();
     let f = match d { "red" => "mono-red-burn", "white" => "mono-white-lifegain", "jace" => "dimir-jace-control", "dimir" => "dimir-control", "green" => "mono-green-landfall", x => x };
     let rest: Vec<&str> = it.collect();
-    Pl { deck: deck(&format!("{dir}/{f}-bo1.txt")), old: rest.contains(&"v1"), sims: rest.last().and_then(|x| x.parse().ok()).unwrap_or(0), name: s.into() }
+    Pl { deck: deck(&format!("{dir}/{f}-bo1.txt")), old: if rest.contains(&"v1") { 1 } else { 0 }, sims: rest.last().and_then(|x| x.parse().ok()).unwrap_or(0), name: s.into() }
 }
 fn main() {
     let a: Vec<String> = std::env::args().collect();
@@ -32,7 +32,7 @@ fn main() {
         while g.winner.is_none() {
             let x = &ps[g.dec.as_ref().unwrap().player as usize];
             let sd = g.rng ^ s as u64;
-            let i = match (x.sims, x.old) { (0, false) => bot::quick(&mut g), (0, true) => mtg_engine::bot1::quick(&mut g), (n, false) => bot::think(&g, n, sd).0, (n, true) => mtg_engine::bot1::think(&g, n, sd).0 };
+            let i = match (x.sims, x.old) { (0, 0) => bot::quick(&mut g), (0, _) => mtg_engine::bot1::quick(&mut g), (n, 0) => bot::think(&g, n, sd).0, (n, _) => mtg_engine::bot1::think(&g, n, sd).0 };
             g.act(i);
             guard += 1;
             assert!(guard < 20000, "game {s} does not end, turn {}", g.turn);

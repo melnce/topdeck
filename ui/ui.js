@@ -7,8 +7,8 @@ const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const ME=0,FOE=1;
-const STEPS=[['upkeep','Upkeep'],['draw','Draw'],['main1','Main'],['attackers','Attack'],['blockers','Block'],['damage','Damage'],['main2','Main 2'],['end','End']];
-const NORM={mulligan:'upkeep',untap:'upkeep',combat_begin:'attackers',combat_end:'damage',cleanup:'end'};
+const STEPS=[['upkeep','Upkeep'],['draw','Draw'],['main1','Main'],['combat_begin','Combat'],['attackers','Attack'],['blockers','Block'],['damage','Damage'],['main2','Main 2'],['end','End']];
+const NORM={mulligan:'upkeep',untap:'upkeep',combat_end:'damage',cleanup:'end'};
 let eng,CARDS={},TEXTS={},g,v,last={},back=[],cancel=null,blocker=null,timer=0,inspectT=0,drag=null,mouse=null,sig='';
 let prefs={pace:'1',level:'normal',sound:true,full:false,smooth:true,stops:[['main1','main2'],[]]};
 try{prefs={...prefs,...JSON.parse(localStorage.mtgTable2||'{}')}}catch{}

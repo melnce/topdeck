@@ -48,7 +48,18 @@ fn free_damage(g: &Game, p: P) -> i32 {
 }
 fn can_win_now(g: &Game, p: P) -> bool {
     let att = if g.active == p && g.step <= Step::Main1 { free_damage(g, p) } else { 0 };
-    burn_reach(g, p) + att >= g.p(1 - p).life
+    let burn = burn_reach(g, p);
+    burn + att + if att > 0 && burn > 0 { barbs_bonus(g, p) } else { 0 } >= g.p(1 - p).life
+}
+/// Master of Barbs: each burn spell makes every creature that gets through hit for one more.
+fn barbs_bonus(g: &Game, p: P) -> i32 {
+    let m = g.bf.iter().filter(|i| g.o(**i).ctrl == p && g.d(**i).name == "Master of Barbs").count() as i32;
+    if m == 0 { return 0 }
+    let mana = lands(g, p) as i32;
+    let burns = g.p(p).hand.iter().filter(|i| matches!(g.d(**i).ai, Ai::Burn(_) | Ai::Face(_))).count() as i32 + g.bf.iter().filter(|i| g.o(**i).ctrl == p && g.o(**i).prepared).count() as i32;
+    let bl: Vec<Id> = g.creatures(1 - p).filter(|b| !g.o(*b).tapped).collect();
+    let free = g.creatures(p).filter(|i| g.can_attack(*i) && { let n = bl.iter().filter(|b| g.can_block(**b, *i)).count(); n == 0 || (n < 2 && g.ch(*i).has(MENACE)) }).count() as i32;
+    m * burns.min(mana) * free
 }
 /// Best creature of the other player that n damage would kill.
 fn best_kill(g: &Game, p: P, n: i32) -> f32 {
@@ -337,7 +348,7 @@ fn candidates(g: &Game) -> Vec<usize> {
 fn simulate(g: &Game, idx: &[usize], tot: &mut [f32], s: usize, seed: u64) {
     let p = g.dec.as_ref().unwrap().player;
     let mut base = g.clone();
-    base.rec = false; base.log = vec![]; base.evs = vec![]; base.full_control = [false; 2];
+    base.rec = false; base.log = vec![]; base.evs = vec![]; base.full_control = [false; 2]; base.stops = [DEFAULT_STOPS; 2];
     base.rng = (seed ^ (s as u64 + 1).wrapping_mul(0x9E3779B97F4A7C15)) | 1;
     for _ in 0..4 { base.rand(); }
     // every option meets the same hidden cards, which makes the comparison fairer

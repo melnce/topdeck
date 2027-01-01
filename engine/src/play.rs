@@ -274,12 +274,10 @@ impl Game {
         if self.full_control[p as usize] { return true }
         match self.stack.last() {
             Some(t) => t.ctx.you != p,
-            None => match self.step {
-                Step::Main1 | Step::Main2 => self.active == p,
-                Step::Attackers | Step::Blockers => self.attackers().next().is_some(),
-                Step::End => self.active != p,
-                _ => false,
-            },
+            None => {
+                let m = self.stops[p as usize][(self.active != p) as usize];
+                m & (1 << self.step as u16) != 0 && (!matches!(self.step, Step::Attackers | Step::Blockers) || self.attackers().next().is_some())
+            }
         }
     }
 

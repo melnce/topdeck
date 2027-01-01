@@ -115,7 +115,11 @@ pub enum Ev {
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug, PartialOrd)]
 pub enum Step { Mulligan, Untap, Upkeep, Draw, Main1, CombatBegin, Attackers, Blockers, Damage, CombatEnd, Main2, End, Cleanup }
+const fn bit(s: Step) -> u16 { 1 << s as u16 }
+/// Own turn: main phases and combat. Other player's turn: attacks, blocks and the end step.
+pub const DEFAULT_STOPS: [u16; 2] = [bit(Step::Main1) | bit(Step::Main2) | bit(Step::Attackers) | bit(Step::Blockers), bit(Step::Attackers) | bit(Step::Blockers) | bit(Step::End)];
 impl Step {
+    pub const ALL: [Step; 13] = [Step::Mulligan, Step::Untap, Step::Upkeep, Step::Draw, Step::Main1, Step::CombatBegin, Step::Attackers, Step::Blockers, Step::Damage, Step::CombatEnd, Step::Main2, Step::End, Step::Cleanup];
     pub fn name(self) -> &'static str {
         use Step::*;
         match self { Mulligan => "mulligan", Untap => "untap", Upkeep => "upkeep", Draw => "draw", Main1 => "main1", CombatBegin => "combat_begin", Attackers => "attackers", Blockers => "blockers", Damage => "damage", CombatEnd => "combat_end", Main2 => "main2", End => "end", Cleanup => "cleanup" }
@@ -229,6 +233,8 @@ pub struct Game {
     pub with: Vec<(Id, u16, Id, u16)>,
     pub first: P,
     pub full_control: [bool; 2],
+    /// stops[seat][0: own turn, 1: other player's turn]: bit n = stop in step n when nothing waits to resolve
+    pub stops: [[u16; 2]; 2],
     pub rng: u64,
     pub ts: u32,
     pub uid: u32,
@@ -252,7 +258,7 @@ impl Game {
         let mut g = Game {
             objs: Vec::with_capacity(160), pl: [Player::default(), Player::default()], bf: vec![], stack: vec![], turn: 1, active: 0,
             step: Step::Mulligan, begun: true, prio: 0, passes: 0, first_done: false, regular_after: false, extra_cleanup: false, frames: vec![], pending: vec![], floats: vec![], links: vec![],
-            returns: vec![], dec: None, ans: None, winner: None, nonland_left: false, warped: false, exiled_now: false, extra_turns: vec![], with: vec![], first: 0, full_control: [false; 2],
+            returns: vec![], dec: None, ans: None, winner: None, nonland_left: false, warped: false, exiled_now: false, extra_turns: vec![], with: vec![], first: 0, full_control: [false; 2], stops: [DEFAULT_STOPS; 2],
             rng: seed.wrapping_mul(0x9E3779B97F4A7C15) ^ 0xD1B54A32D192ED03, ts: 0, uid: 10000, dirty: true, rec, log: vec![], evs: vec![],
         };
         if g.rng == 0 { g.rng = 1 }

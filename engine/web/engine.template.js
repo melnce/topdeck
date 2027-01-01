@@ -32,6 +32,7 @@
         restore: token => op("restore", { token }),
         save: () => op("save"),
         fullControl: (seat, on) => op("control", { seat, on }),
+        setStops: (seat, { own, other }) => op("stops", { seat, own, other }),
         free: () => op("free"),
       };
     };

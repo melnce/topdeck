@@ -3,8 +3,11 @@ use crate::{bot, defs::*, game::*, scenario, view};
 use serde_json::{json, Value};
 use std::cell::RefCell;
 
+type Stops = [[u16; 2]; 2];
+fn stops(v: &Value) -> Option<Stops> { let n = |i: usize| v[i].as_u64().map(|x| x as u16); Some([[n(0)?, n(1)?], [n(2)?, n(3)?]]) }
+fn set_stops(g: &mut Game, v: &Value, k: usize) { for x in v.as_array().into_iter().flatten() { if x[0].as_u64() == Some(k as u64) { if let Some(m) = stops(&x[1]) { g.stops = m } } } }
 struct Session { g: Game, past: Vec<Game>, snaps: Vec<(Game, usize)>, /// each choice, with full control as it was at that moment
-    acts: Vec<(usize, [bool; 2])>, start: Value }
+    acts: Vec<(usize, [bool; 2], Stops)>, start: Value }
 thread_local! { static S: RefCell<Vec<Option<Session>>> = const { RefCell::new(vec![]) }; static OUT: RefCell<Vec<u8>> = const { RefCell::new(vec![]) }; }
 
 pub fn parse_deck(text: &str) -> Result<Vec<u16>, String> {
@@ -55,13 +58,16 @@ pub fn command(c: &Value) -> Result<Value, String> {
             let mut acts = vec![];
             for (k, a) in c["actions"].as_array().into_iter().flatten().enumerate() {
                 if let Some(f) = bits(&c["controls"][k]) { g.full_control = f }
+                for x in c["stops"].as_array().into_iter().flatten() { if x[0].as_u64() == Some(k as u64) { if let Some(m) = stops(&x[1]) { g.stops = m } } }
                 let i = a.as_u64().unwrap_or(u64::MAX) as usize;
                 if g.dec.as_ref().map_or(true, |d| i >= d.opts.len()) { return Err("the saved game doesn't fit this engine version".into()) }
                 g.evs.clear();
-                acts.push((i, g.full_control));
+                set_stops(&mut g, &c["stops"], k);
+                acts.push((i, g.full_control, g.stops));
                 g.act(i);
             }
             if let Some(f) = bits(&c["controlNow"]) { g.full_control = f }
+            set_stops(&mut g, &c["stops"], acts.len());
             return S.with(|s| { let mut s = s.borrow_mut(); s.push(Some(Session { g, past: vec![], snaps: vec![], acts, start: c.clone() })); Ok(json!(s.len() - 1)) });
         }
         _ => {}
@@ -84,24 +90,32 @@ pub fn command(c: &Value) -> Result<Value, String> {
                 x.past.push(before);
                 if x.past.len() > 400 { x.past.remove(0); }
                 x.g.evs.clear();
-                x.acts.push((i, x.g.full_control));
+                x.acts.push((i, x.g.full_control, x.g.stops));
                 x.g.act(i);
                 x.g.events(0, seat)
             }
-            "undo" => match x.past.pop() { Some(g) => { let f = x.g.full_control; x.g = g; x.g.full_control = f; x.g.evs.clear(); x.acts.pop(); json!(true) } None => json!(false) },
+            "undo" => match x.past.pop() { Some(g) => { let f = (x.g.full_control, x.g.stops); x.g = g; (x.g.full_control, x.g.stops) = f; x.g.evs.clear(); x.acts.pop(); json!(true) } None => json!(false) },
             "snapshot" => { x.snaps.push((x.g.clone(), x.acts.len())); json!(x.snaps.len() - 1) }
             "restore" => {
                 let (g, n) = x.snaps.get(c["token"].as_u64().unwrap_or(u64::MAX) as usize).ok_or("no such snapshot")?;
                 if *n > x.acts.len() { return Err("that snapshot is ahead of the current game".into()) }
-                let f = x.g.full_control;
-                x.g = g.clone(); x.g.full_control = f; x.g.evs.clear();
+                let f = (x.g.full_control, x.g.stops);
+                x.g = g.clone(); (x.g.full_control, x.g.stops) = f; x.g.evs.clear();
                 while x.acts.len() > *n { x.acts.pop(); x.past.pop(); }
                 json!(true)
             }
             "why" => json!(x.g.why(c["card"].as_u64().unwrap_or(u64::MAX) as usize, seat as u8)),
             "save" => { let mut v = x.start.clone(); v["actions"] = json!(x.acts.iter().map(|a| a.0).collect::<Vec<_>>());
                 v["controls"] = json!(x.acts.iter().map(|a| to_bits(a.1)).collect::<Vec<_>>());
-                v["controlNow"] = json!(to_bits(x.g.full_control)); v }
+                v["controlNow"] = json!(to_bits(x.g.full_control));
+                // stops: only where they changed, as [choice number, masks]
+                let (mut l, mut old) = (vec![], [DEFAULT_STOPS; 2]);
+                for (k, m) in x.acts.iter().map(|a| a.2).chain([x.g.stops]).enumerate() { if m != old { l.push(json!([k, [m[0][0], m[0][1], m[1][0], m[1][1]]])); old = m } }
+                v["stops"] = json!(l); v }
+            "stops" => {
+                let m = |k: &str| -> Result<u16, String> { c[k].as_array().into_iter().flatten().try_fold(0, |a, n| Ok(a | 1 << Step::ALL.iter().find(|s| Some(s.name()) == n.as_str()).ok_or(format!("no step called {n}"))?.to_owned() as u16)) };
+                x.g.stops[(seat & 1) as usize] = [m("own")?, m("other")?]; Value::Null
+            }
             "control" => { x.g.full_control[(seat & 1) as usize] = c["on"].as_bool().unwrap_or(false); Value::Null }
             "bot" | "analyze" => {
                 let d = x.g.dec.as_ref().ok_or("the game is over")?;

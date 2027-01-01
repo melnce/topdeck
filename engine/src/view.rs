@@ -82,6 +82,7 @@ impl Game {
             "defending": match self.o(x).attacking { Some(Tgt::Obj(i, _)) => json!(i), _ => json!("player") },
             "blockers": self.bf.iter().filter(|b| self.o(**b).blocking == x).collect::<Vec<_>>()})).collect();
         json!({"turn":self.turn,"active":self.active,"step":self.step.name(),"players":players,"battlefield":bf,"stack":stack,"combat":combat,
+            "stops": if seat < 0 { Value::Null } else { let n = |m: u16| Step::ALL.iter().filter(|s| m & (1 << **s as u16) != 0).map(|s| s.name()).collect::<Vec<_>>(); let m = self.stops[(seat & 1) as usize]; json!({"own":n(m[0]),"other":n(m[1]),"fullControl":self.full_control[(seat & 1) as usize]}) },
             "decision": self.dec.as_ref().map(|d| self.dec_json(d, sees(d.player))),
             "winner": match self.winner { None => Value::Null, Some(2) => json!("draw"), Some(w) => json!(w) }, "log": self.log_for(seat)})
     }
