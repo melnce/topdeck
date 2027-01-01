@@ -7,11 +7,11 @@
 <link rel="stylesheet" href="style.css"></head><body>
 <div id="scene" aria-hidden="true"></div>
 <main id="table">
- <header><div class="piles" id="foepiles"></div><div id="backs" aria-hidden="true"></div>
-  <nav><button id="hintb">Hint</button><button id="undo">Undo</button><button id="logb">Log</button><button id="opt">Options</button><button id="newb">New</button></nav></header>
- <section id="board"><div class="half" id="far"><div class="back"><div class="row small lands" data-r="01"></div><div class="plate" id="foe"></div><div class="row small rest" data-r="02"></div></div><div class="front"><div class="row" data-r="00"></div><div class="row tall" data-r="03"></div></div></div>
+ <header><nav><button id="hintb">Hint</button><button id="undo">Undo</button><button id="logb">Log</button><button id="opt">Options</button><button id="newb">New</button></nav><div id="backs" aria-hidden="true"></div>
+  <div class="piles" id="foepiles"></div></header>
+ <section id="board"><div class="half" id="far"><div class="edge row tall" data-r="03"></div><div class="back"><div class="row small lands" data-r="01"></div><div class="plate" id="foe"></div><div class="row small rest" data-r="02"></div></div><div class="front"><div class="row" data-r="00"></div></div></div>
   <div id="steps" role="group" aria-label="Turn steps. Choose a step to stop there."></div>
-  <div class="half" id="near"><div class="front"><div class="row" data-r="10"></div><div class="row tall" data-r="13"></div></div><div class="back"><div class="row small lands" data-r="11"></div><div class="plate" id="me"></div><div class="row small rest" data-r="12"></div></div></div>
+  <div class="half" id="near"><div class="edge row tall" data-r="13"></div><div class="front"><div class="row" data-r="10"></div></div><div class="back"><div class="row small lands" data-r="11"></div><div class="plate" id="me"></div><div class="row small rest" data-r="12"></div></div></div>
   <div id="stack" aria-label="Stack"></div></section>
  <footer><div class="piles" id="mypiles"></div><div id="hand" aria-label="Your hand"></div>
   <div id="act"><div id="hint" hidden></div><p id="mode"></p><p id="prompt" aria-live="polite"></p><div id="btns"></div></div></footer>
