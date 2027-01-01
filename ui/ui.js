@@ -46,7 +46,7 @@ function scene(mine,theirs){const W=880,H=560,c=document.createElement('canvas')
 function sky(){document.body.classList.toggle('mine',v.active===ME)}
 
 /* ---- decision helpers ---- */
-const D=()=>v.winner===null&&v.decision?.player===ME&&v.decision.options?v.decision:null;
+const D=()=>v?.winner===null&&v.decision?.player===ME&&v.decision.options?v.decision:null;
 const optsFor=id=>(D()?.options||[]).filter(o=>v.decision.kind==='blockers'&&blocker!=null?o.type==='block'&&o.card===blocker&&o.target===id:v.decision.kind==='target'?(o.target??o.card)===id:o.card===id);
 const glow=id=>{const o=optsFor(id);return o.some(x=>x.type!=='mana')};
 const find=t=>D()?.options.find(o=>o.type===t);

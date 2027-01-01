@@ -21,11 +21,17 @@ async function find(cards){const names=Object.keys(cards);
   const ids=Object.values(tokens).map(id=>({id}));if(ids.length){await wait(600);for(const c of await askAll(ids))if(c.image_uris&&tokens[c.name])got[c.name]??=pics(c.image_uris)}
   urls=got;try{localStorage[KEY]=JSON.stringify({at:Date.now(),names,urls})}catch{}
  }catch{}}
-const get=(n,k)=>new Promise(ok=>{const u=urls[n]?.[k],id=n+k;if(!u||tried[id])return ok();tried[id]=1;const i=new Image;i.referrerPolicy='no-referrer';i.onload=()=>{(ready[n]??={})[k]=u;ready[n]['_'+k]=i;ok()};i.onerror=ok;i.src=u});
+const get=(n,k)=>new Promise(ok=>{const u=urls[n]?.[k],id=n+k;if(!u||tried[id])return ok();tried[id]=1;const i=new Image;i.referrerPolicy='no-referrer';i.onload=()=>{(ready[n]??={})[k]=u;ready[n]['_'+k]=i;swap(n,k);ok()};i.onerror=ok;i.src=u});
 const load=async names=>{const q=names.flatMap(n=>[[n,'card'],[n,'art']]);await Promise.all([...Array(6)].map(async()=>{while(q.length&&on)await get(...q.shift())}))};
 window.artURL=c=>on&&!ownPics().includes(c.name)&&ready[c.name]?.art||artOf(c);
 window.cardPic=c=>wholeOf(c)||(on&&!ownPics().includes(c.name)&&ready[c.name]?.card)||undefined;
 let CARDS={};
+// A card drawn before its picture arrived is marked, so the picture can take its place without redrawing the table.
+const plainArt=window.art,waiting=c=>on&&CARDS[c.name]&&!ownPics().includes(c.name)&&!ready[c.name]?.art,attr=n=>n.replace(/[&<>"]/g,x=>'&#'+x.charCodeAt(0)+';');
+window.art=c=>waiting(c)?`<span data-pic="${attr(c.name)}" style="display:contents">${plainArt(c)}</span>`:plainArt(c);
+function swap(n,k){if(!on)return;for(const e of document.querySelectorAll(`[data-pic="${CSS.escape(n)}"]`)){const card=e.closest('.card');
+ if(card&&!card.closest('.ab')){if(k!=='card')continue;const keep=[...card.children].filter(x=>x.matches('.note,.pt.up,.pt.hurt')),i=new Image;i.src=ready[n].card;i.alt=n;i.draggable=false;card.classList.add('whole');card.replaceChildren(i,...keep)}
+ else if(k==='art')e.outerHTML=plainArt({name:n})}}
 window.printed={here:HERE,get on(){return on},
  // Cards in the two decks first, for at most a few seconds; the rest follow during the game.
  async start(cards,first){if(!HERE)return;CARDS=cards;const m=document.createElement('meta');m.name='referrer';m.content='no-referrer';document.head.append(m);mark();if(!on)return;
