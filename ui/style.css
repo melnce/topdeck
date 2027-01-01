@@ -140,18 +140,18 @@ dialog ul,dialog ol{margin:0;padding:0;list-style:none}dialog ol{max-height:55vh
 .printed .tap{transform:rotate(14deg)}.printed .perm.land.tap{transform:rotate(16deg)}.printed .plate.can .face{animation:none}
 
 /* where things stand: lands left, portrait middle, artifacts and enchantments right, Sagas and planeswalkers at the right edge of each half */
-:root{--edge-pad:clamp(16px,2.5vw,32px);--land-inset:min(7vw,52px);--min-creature:90px;--min-z3:90px;--min-small:56px;--z3-w:90px;--z3-h:max(104px,90px);--z3-step:54px}
+:root{--edge-pad:clamp(16px,2.5vw,32px);--land-inset:min(7vw,52px);--min-creature:90px;--min-z3:90px;--min-small:56px;--z3-w:90px;--z3-h:max(104px,90px);--z3-step:54px;--portrait-half:42px;--board-gutter:14px}
 .half{grid-template-rows:minmax(0,.66fr) minmax(0,1fr);position:relative;--c:0;--edge-slot:calc(min(var(--c),1)*var(--edge-pad) + var(--c)*var(--z3-w) + max(0,var(--c) - 1)*var(--z3-step))}#near{grid-template-rows:minmax(0,1fr) minmax(0,.66fr)}
 #board{--c-max:0;--edge-slot-board:calc(min(var(--c-max),1)*var(--edge-pad) + var(--c-max)*var(--z3-w) + max(0,var(--c-max) - 1)*var(--z3-step))}
 @media(min-width:561px) and (max-width:900px){:root{--min-creature:76px;--min-z3:76px;--min-small:40px;--z3-w:76px;--z3-h:max(88px,76px);--z3-step:46px}}
 @media(max-width:560px){:root{--min-creature:52px;--min-z3:48px;--min-small:30px;--z3-w:48px;--z3-h:max(56px,48px);--z3-step:28px}}
-.back{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:center;min-height:0;padding-left:var(--land-inset)}.back .row{height:100%}.back .lands{grid-column:1;justify-content:flex-start;max-width:calc(50vw - var(--land-inset) - 52px)}.back .rest{grid-column:2;justify-content:flex-end;padding-right:var(--edge-slot);min-width:0}.back .plate{position:absolute;left:50vw;top:50%;translate:-50% -50%;z-index:2;pointer-events:none}.back .plate *{pointer-events:auto}
+.back{position:relative;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;align-items:center;min-height:0;padding-left:var(--land-inset)}.back .row{height:100%}.back .lands{grid-column:1;justify-content:flex-start;flex-wrap:nowrap;max-width:calc(50vw - var(--portrait-half) - 6px - var(--land-inset) - var(--board-gutter));--land-pack:1}.back .lands .perm.land{--lh:max(calc(var(--min-small)/1.12),min(90cqh,calc(((100cqw - (var(--n) - 1)*8px)/var(--n))/1.12*0.89),92px));--h:calc(var(--lh)*var(--land-pack));min-width:var(--min-small);width:max(calc(var(--h)*1.12),var(--min-small));flex-shrink:1}.back .lands.tight .perm.land+.perm.land{margin-left:calc(var(--min-small)*-.5)}.back .rest{grid-column:2;justify-content:flex-end;padding-right:var(--edge-slot);min-width:0}.back .plate{position:absolute;left:50vw;top:50%;translate:-50% -50%;z-index:2;pointer-events:none}.back .plate *{pointer-events:auto}
 .front{display:flex;min-height:0;padding-inline:var(--edge-slot)}.front .row{height:100%;flex:1}
 .front .perm{--h:max(calc(var(--min-creature)*1.16),min(92cqh,calc((100cqw - (var(--n) - 1)*14px)/var(--n)*1.16),196px))}
 .small .perm{--h:max(calc(var(--min-small)*1.16),min(90cqh,calc((100cqw - (var(--n) - 1)*14px)/var(--n)*1.16),124px))}
-.edge{position:absolute;right:var(--edge-pad);top:0;bottom:0;z-index:3;width:calc(max(var(--c),1)*var(--z3-w) + max(0,var(--c) - 1)*var(--z3-step));display:flex;align-items:center;justify-content:flex-end;flex-direction:row;pointer-events:none;padding:0}.edge:empty{display:none;width:0}
-.edge .perm{pointer-events:auto;--h:var(--z3-h);width:calc(var(--h)/1.16);min-width:var(--min-z3);min-height:var(--min-z3);flex:0 0 auto}
-.edge .perm+.perm{margin-left:calc(var(--z3-step) - var(--z3-w))}
+.edge{position:absolute;right:var(--edge-pad);top:0;bottom:0;z-index:3;width:calc(var(--c)*var(--z3-w) + max(0,var(--c) - 1)*14px);display:flex;align-items:center;justify-content:flex-end;flex-direction:row;gap:14px;pointer-events:none;padding:0}.edge:empty{display:none;width:0}
+.edge .perm{pointer-events:auto;--h:var(--z3-h);width:var(--z3-w);min-width:var(--min-z3);height:var(--z3-h);min-height:var(--min-z3);flex:0 0 auto}
+.edge.tight{gap:0;width:calc(var(--c)*var(--z3-w) + max(0,var(--c) - 1)*var(--z3-step))}.edge.tight .perm+.perm{margin-left:calc(var(--z3-step) - var(--z3-w))}
 .edge .pt{right:2px;bottom:2px}.edge .ct{left:2px;top:2px;right:auto}
 header .piles{padding-top:6px;z-index:2;justify-self:end}#backs{position:relative;top:-22px;left:0;padding:0;justify-content:center;min-width:60px}#backs::after{content:attr(data-n);position:absolute;left:50%;bottom:-8px;translate:-50% 0;min-width:24px;padding:0 6px;border-radius:12px;text-align:center;background:var(--ink);font:700 15px/24px Alegreya,serif}
 #board{padding-inline:0}
@@ -163,7 +163,7 @@ header .piles{padding-top:6px;z-index:2;justify-self:end}#backs{position:relativ
 footer .piles{align-self:end;padding-bottom:8px}
 @media(max-width:900px){.back{gap:10px}.back .face{width:76px;height:76px}footer .piles{align-self:center}}
 @media(max-width:560px){:root{--edge-pad:8px;--land-inset:7vw}.back{gap:8px;padding-left:var(--land-inset)}.back .face{width:54px;height:54px}.back .life{left:50%}header{height:46px}header .piles{padding-top:4px}.edge:has(.perm:nth-child(2)){flex-direction:column;align-items:flex-end;justify-content:center;width:var(--z3-w)}.edge:has(.perm:nth-child(2)) .perm+.perm{margin-left:0;margin-top:calc(var(--z3-h)*-0.6)}.edge .pt{font-size:14px}.edge .saga{gap:1px;left:3px;top:3px}.edge .saga i{width:18px;font-size:11px;line-height:14px}.edge .ct{font-size:12px}}
-@media(min-width:901px){#me .face{width:76px;height:76px}#me{translate:-50% calc(-50% - 7px)}}
+@media(min-width:901px){:root{--portrait-half:38px}#me .face{width:76px;height:76px}#me{translate:-50% calc(-50% - 7px)}}
 @media(max-width:560px){.front .row{gap:6px}.front .perm{--h:max(calc(var(--min-creature)*1.16),min(86cqh,calc((100cqw - (var(--n) - 1)*6px)/var(--n)*1.16),150px))}.back .lands{max-width:calc(50vw - var(--land-inset) - 36px)}.back .rest{padding-right:var(--edge-slot)}.back .row{flex-wrap:wrap;gap:6px 8px;align-content:center;overflow:visible}.back .small .perm{margin-right:0}.land .sym{left:50%;bottom:50%;translate:-50% 50%;width:22px;height:22px;padding:3px}.back .cnt{font-size:13px;line-height:19px;min-width:19px;top:-6px}}
 
 /* the library's top card, when a card lets you see it */
