@@ -162,3 +162,4 @@ Cards named in the scenario are taken out of the deck. The rest of the deck is t
 - Scry or surveil above 1: `choose_card` in the library (`name` is set) with `done`, then one more `choose_card` for the order.
 - A `mode` decision can have many options: choosing a card name lists every name, and choosing X lists every value. Show more than about eight as a searchable or scrolling list.
 - A target that is the only possible player is chosen without asking.
+- Stops, like the step markers on Arena: `g.setStops(seat, {own:[...steps], other:[...steps]})` replaces the steps where that player gets to act with nothing waiting to resolve, on their own turn and on the other player's. Default: own `main1, attackers, blockers, main2`; other `attackers, blockers, end`. `view(seat).stops` shows the current ones. The engine still skips a stop where the player can do nothing. Kept by `save()`. Useful to add for Dimir: the other player's `combat_begin`.
